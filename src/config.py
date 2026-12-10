@@ -7,6 +7,7 @@ BIG_M = 1000.0  # big-M constant M_j of the MILP (C.1), Appendix C.1
 SEED = 42  # random seed for density vectors, Appendix C.1 "Details related to Example 3"
 NEGLIGIBLE_PROB = 1e-12  # cell probability treated as zero when pre-assigning null states in the discrete MILP; not specified in the paper
 DISCRETE_SOLVER = "cbc"  # MILP solver of the discrete feasibility problems: 'cbc' (Appendix C.1) or 'highs'; the paper uses CBC
+MILP_FEASIBILITY_TOL = 1e-6  # constraint violation tolerated when re-evaluating MILP allocations (CBC primal tolerance); not specified in the paper
 ATOL = 1e-9  # numerical tolerance for comparisons of probabilities; not specified in the paper
 
 # ------------------------------------------- exp 1: atomless MILP (Table 1)
@@ -48,6 +49,7 @@ SP_END = "2023-12-31"  # sample end, Sec. 8
 SP_GRID_POINTS = 700  # equally spaced grid points, Sec. 8
 SP_GRID_LOW = -0.15  # grid lower end of log-loss L, Sec. 8
 SP_GRID_HIGH = 0.15  # grid upper end of log-loss L, Sec. 8
+SP_SOLVER = "highs"  # MILP solver of the 700-state feasibility problems (HiGHS via PuLP; CBC is used elsewhere)
 SP_N_AGENTS = 4  # number of agents, Sec. 8
 SP_TABLE3_CONFIGS = [(0.01,) * 4, (0.05,) * 4, (0.1,) * 4]  # Table 3
 SP_TABLE4_CONFIGS = [

@@ -127,19 +127,21 @@ def allocation_risk(
 def _var_of_cell_law(support: np.ndarray, cell_mass: np.ndarray, share: np.ndarray, alpha: float) -> float:
     """VaR_alpha of X_i* when A_i* takes the fraction `share` of each cell with mass `cell_mass`."""
     probs = np.concatenate([cell_mass * share, [1.0 - np.sum(cell_mass * share)]])
-    return discrete_var(support, probs, alpha)
+    return discrete_var(support, probs, alpha, tol=config.MILP_FEASIBILITY_TOL)
 
 
-def _feasibility_solver() -> pulp.LpSolver:
+def _feasibility_solver(solver: str) -> pulp.LpSolver:
     """MILP solver of the discrete feasibility checks: CBC (paper) or HiGHS for large instances."""
-    if config.DISCRETE_SOLVER == "cbc":
+    if solver == "cbc":
         return pulp.PULP_CBC_CMD(msg=0)
-    if config.DISCRETE_SOLVER == "highs":
+    if solver == "highs":
         return pulp.HiGHS(msg=False)
     raise ValueError("DISCRETE_SOLVER must be 'cbc' or 'highs'")
 
 
-def _solve_feasibility(q: list[np.ndarray], alphas: tuple[float, ...], tail: np.ndarray) -> np.ndarray | None:
+def _solve_feasibility(
+    q: list[np.ndarray], alphas: tuple[float, ...], tail: np.ndarray, solver: str
+) -> np.ndarray | None:
     """Binary feasibility: assign every tail state to one agent with sup_k sum_{tail} q_kr s_ir <= alpha_i.
 
     q[i] has shape (N_i, m) in loss-ascending order; tail is the index array of tail states
@@ -169,7 +171,7 @@ def _solve_feasibility(q: list[np.ndarray], alphas: tuple[float, ...], tail: np.
     for i in range(n):
         for k in range(q[i].shape[0]):
             prob += pulp.lpSum(float(q[i][k, j]) * s[i][j] for j in free_state) <= float(rhs[i][k])
-    status = pulp.LpStatus[prob.solve(_feasibility_solver())]
+    status = pulp.LpStatus[prob.solve(_feasibility_solver(solver))]
     if status == "Infeasible":
         return None
     if status != "Optimal":
@@ -181,13 +183,15 @@ def _solve_feasibility(q: list[np.ndarray], alphas: tuple[float, ...], tail: np.
 
 
 def solve_discrete_sharing(
-    values: np.ndarray, prob_sets: Sequence[np.ndarray], alphas: tuple[float, ...], search: str = "enumerate"
+    values: np.ndarray, prob_sets: Sequence[np.ndarray], alphas: tuple[float, ...], search: str = "enumerate",
+    solver: str = config.DISCRETE_SOLVER,
 ) -> dict:
     """Optimal risk sharing on a finite state space, problem (C.2): states cannot be split.
 
     States are sorted by loss; for threshold index l (1-based) the tail is {l, ..., m} and
     x = X(omega_{j_{l-1}}) (-inf for l = 1). Feasibility is monotone in l, so the first feasible l*
     gives x*. search="enumerate" tries l = 1, 2, ... as in Appendix C.2; "binary" bisects on l (same result by monotonicity).
+    `solver` is 'cbc' or 'highs'.
     Returns x_star, l_star, owner (m,) agent index of each state (original order, below-threshold
     states go to the last agent) and tail_mask.
     """
@@ -201,7 +205,7 @@ def solve_discrete_sharing(
 
     def feasible(l: int) -> bool:
         if l not in cache:
-            cache[l] = _solve_feasibility(q, alphas, np.arange(l - 1, m))
+            cache[l] = _solve_feasibility(q, alphas, np.arange(l - 1, m), solver)
         return cache[l] is not None
 
     if search == "enumerate":

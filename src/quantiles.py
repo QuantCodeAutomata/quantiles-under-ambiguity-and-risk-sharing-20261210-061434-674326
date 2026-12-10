@@ -19,7 +19,7 @@ def binary_kl(t: float, x: float) -> float:
     return float(value)
 
 
-def discrete_var(values: np.ndarray, probs: np.ndarray, alpha: float) -> float:
+def discrete_var(values: np.ndarray, probs: np.ndarray, alpha: float, tol: float = config.ATOL) -> float:
     """VaR_alpha^Q(Z) = inf{x : Q(Z >= x) <= alpha} for a discrete Z (Sec. 3, Table 1 notes).
 
     Returns -inf when alpha >= 1 (the whole mass is allowed in the tail).
@@ -32,7 +32,7 @@ def discrete_var(values: np.ndarray, probs: np.ndarray, alpha: float) -> float:
     tail = np.cumsum(q[::-1])[::-1]  # tail[l] = Q(Z >= z_l) (ties handled below)
     uniq_start = np.r_[True, z[1:] > z[:-1]]
     for l in np.flatnonzero(uniq_start):
-        if tail[l] <= alpha + config.ATOL:
+        if tail[l] <= alpha + tol:
             return float("-inf") if l == 0 else float(z[l - 1])
     return float(z[-1])  # alpha < 0 only; the infimum is then the largest atom
 
