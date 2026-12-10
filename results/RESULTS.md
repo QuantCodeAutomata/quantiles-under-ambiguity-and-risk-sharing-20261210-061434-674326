@@ -69,7 +69,7 @@ Main run (seed 0, alpha=0.1, p=2):
 | 1000 | 5.62 (4.5) | 9.43 (7.0) | 11.20 (7.3-8.3) | 18.36 (13.9) |
 
 Qualitative results (reproduced): at eps=0 KL, Wasserstein and empirical coincide; Wasserstein grows linearly in eps; KL is nondecreasing and levels off at the
-sample maximum (e.g. 8.72 for N=50); the moment value does not depend on eps. The paper's remark that the moment value exceeds the others at small eps holds against KL for all N at eps=0.2 and against Wasserstein at eps=0 only (at eps=0.2 the Wasserstein value is already 10.26 vs 10.10 for N=50): partially reproduced.
+sample maximum (e.g. 8.72 for N=50); the moment value does not depend on eps. The paper's remark that the moment value exceeds the others at small eps holds only partly: at eps=0.2 the moment value exceeds KL for N=50 and N=100 but not for N=500 and N=1000 (9.66 vs 10.41, 9.43 vs 9.89), and exceeds Wasserstein for N=100, 500 and 1000 but not for N=50 (10.10 vs 10.26): partially reproduced.
 Numbers: not reproduced for the single seed-0 draw (differences of 30-55% in the level), because the paper's random loss function is unknown. Over 20 independent draws
 (`fig2_exp5_sensitivity.csv`) the means are: empirical 5.04-5.22 (std 0.8-0.9), moment 7.8-8.0 (std 1.1-1.6), Wasserstein at eps=1 15.4-15.6 (std 2.3-2.8), KL plateau 7.5-10.3.
 The paper's values (4.1-4.5, 7.0-7.4, 13.9-14.6, 7.3-8.3) lie within about one standard deviation of these means, so the level difference is a draw-to-draw
@@ -95,22 +95,22 @@ Table 3 (initial / post / reduction):
 |---|---|---|---|
 | 0.01 x4 | 0.0573 / 0.0214 / 63% | 0.0573 / 0.0214 / 62.6% | reproduced |
 | 0.05 x4 | 0.0275 / 0.0066 / 76% | 0.0271 / 0.0066 / 75.5% | reproduced |
-| 0.10 x4 | 0.0182 / 0.0006 / 96% | 0.0181 / 0.0002 / 98.8% | initial and reduction reproduced; post-sharing risk not reproduced (0.0002 vs 0.0006, absolute difference 0.0004) |
+| 0.10 x4 | 0.0182 / 0.0006 / 96% | 0.0181 / 0.0002 / 98.8% | initial and reduction reproduced; post-sharing risk not reproduced (0.0002 vs 0.0006); cause not identified: the paper's 700-point grid convention was ruled out (a cell-centre grid gives the same 0.0002 and 98.8%) |
 
 Table 4 (Choquet quantile Q and Choquet ES; ours, paper in brackets; reduction):
 (0.01,0.01,0.05,0.05) eps=0: Q 62.7% [62.45%], ES 26.4% [26.27%]; eps=0.01: Q 55.9% [56.69%], ES 36.2% [37.45%]; eps=0.02: Q 67.8% [68.27%], ES 33.4% [35.52%].
 (0.05,0.05,0.1,0.1) eps=0: Q 82.3% [81.37%], ES 14.3% [14.36%]; eps=0.01: Q 65.3% [65.51%], ES 17.6% [17.89%]; eps=0.02: Q 61.7% [62.23%], ES 18.3% [18.70%].
 (0.05,0.05,0.05,0.05): Q 67.1% [65.61%], 52.7% [53.39%], 46.8% [48.74%]; ES exactly 0% for all eps [0%].
-Initial and post-sharing risk levels are within 1-6% of the paper in every row (e.g. 0.0244/0.0091 vs 0.0246/0.0092). All reductions are within 10% of the paper: reproduced.
+Initial and post-sharing risk levels are within 7% of the paper in every row (e.g. 0.0244/0.0091 vs 0.0246/0.0092; the largest difference is ES initial 0.0812 vs 0.0869 at eps=0.02). All reductions are within 10% of the paper: reproduced.
 Qualitative claims (Choquet ES reductions smaller than Choquet quantile reductions; zero ES reduction for identical agents; non-monotone effect of eps): hold.
 
 ## Deviations from the paper
 - **Data source (Sec. 8):** the paper's series is the S&P 500 index (provider not specified); the index symbol is not available through the data provider, so SPY (dividend-adjusted daily closes from the QuantX Dataloader, `data_source` massive, 2516 bars from 2014-01-02 to 2023-12-29) is used. The last trading day of 2023 is 2023-12-29. No series came from another source.
-- **Discretization (Sec. 8):** the paper does not specify the binning on the 700-point grid; observations are assigned to nearest-grid cells (cell edges at grid midpoints, outliers to boundary cells), fitted normal/t densities are integrated over the cells, t is fitted with free degrees of freedom, calendar windows start in 2014 (5-year: 2014-18, 2019-23; 2-year: 2014-15, ...; 1-year). The grid is placed on the log loss L; the states are ordered by X = 1 - exp(-L).
+- **Discretization (Sec. 8):** the paper does not specify the binning on the 700-point grid; observations are assigned to the cell around each grid point (cell edges at midpoints between neighbouring grid points, outliers to the boundary cells), fitted normal/t densities are integrated over the cells, t is fitted with free degrees of freedom, calendar windows start in 2014 (5-year: 2014-18, 2019-23; 2-year: 2014-15, ...; 1-year). The grid is placed on the log loss L; the states are ordered by X = 1 - exp(-L).
 - **Randomization (Table 4):** the paper's "potential randomization" is realized as additive uniform noise of half-width 1e-4 on the log losses (seed 42); not specified in the paper.
 - **MILP solver for Sec. 8:** the 700-state feasibility problems use HiGHS through PuLP; CBC through PuLP is used in all other experiments, as in the paper. The values are optimal for both.
 - **Exp. 5 randomness:** the paper gives no distribution or seed for a_j, b_j; they are drawn N(0,1) and the sample is drawn once (seed 0). Sensitivity over 20 draws is in `fig2_exp5_sensitivity.csv`.
-- **Exp. 5, Figure C.8:** the moment-set sup-probability capacity is not specified in the paper; the Choquet ES for the moment set is computed from the worst-case VaR curve mu + sigma sqrt((1-t)/t) integrated over t in (0, alpha]. The Wasserstein capacity follows the fractional-knapsack description of Appendix C.4 (integral over t by quadrature).
+- **Exp. 5, Figure C.8:** the moment-set sup-probability capacity is not specified in the paper; the Choquet ES for the moment set is the integral (1/alpha) int_0^alpha [mu + sigma sqrt((1-t)/t)] dt, evaluated in closed form. The Wasserstein capacity follows the fractional-knapsack description of Appendix C.4 (integral over t by quadrature).
 - **Within-cell splitting variable U (Exp. 1-2):** U is realized deterministically as the uniform position within the cell; this affects only the plotted intervals, not risk values.
 - **DP realization:** X = sum_j (m/j) 1_{B_j} with cells ordered by increasing loss (cell j has loss m/(m-j+1)); the paper specifies only the distribution of X (same composition for DU and DP by Prop. 7).
 - **Third-party dependency:** PuLP is pinned to 2.9.0 because later versions do not bundle CBC.
