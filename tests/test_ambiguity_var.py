@@ -55,3 +55,21 @@ def test_moment_bound_formula(sample):
     _, _, _, v = sample
     assert moment_worst_var(v, 0.1) == pytest.approx(v.mean() + 3 * v.std())
     assert moment_worst_var(v, 0.1) >= empirical_var(v, 0.1)
+
+
+def test_wasserstein_es_equals_empirical_at_zero_and_exceeds_sample_maximum(sample):
+    from src.ambiguity_var import kl_choquet_es, wasserstein_choquet_es
+
+    a, b, x, v = sample
+    assert wasserstein_choquet_es(a, b, x, 0.1, 0.0) == pytest.approx(kl_choquet_es(v, 0.1, 0.0))
+    es = [wasserstein_choquet_es(a, b, x, 0.1, e) for e in (0.1, 0.4, 1.0)]
+    assert es[0] < es[1] < es[2]
+    assert es[2] > v.max()
+
+
+def test_wasserstein_capacity_is_zero_budget_empirical_probability(sample):
+    from src.ambiguity_var import _wasserstein_capacity
+
+    a, b, x, v = sample
+    level = np.quantile(v, 0.9)
+    assert _wasserstein_capacity(a, b, x, v, level, 0.0) == pytest.approx(np.mean(v >= level))

@@ -107,34 +107,52 @@ def kl_choquet_es(values: np.ndarray, alpha: float, eps: float) -> float:
     return _choquet_from_capacity(values, cap, alpha)
 
 
-def wasserstein_choquet_es(
-    a: np.ndarray, b: np.ndarray, x: np.ndarray, alpha: float, eps: float
+def _wasserstein_capacity(
+    a: np.ndarray, b: np.ndarray, x: np.ndarray, values: np.ndarray, level: float, budget: float
 ) -> float:
-    """Choquet ES with the sup-probability capacity of the 2-Wasserstein ball (Appendix C.4).
+    """sup{Q(X >= level) : W_2(Q, P_N) <= eps} for the empirical P_N (Appendix C.4).
 
-    w({X >= l}) = (1/N)[#{X_i >= l} + fractional knapsack gain], filling the smallest costs
-    z_i(l)^2 first under the budget N eps^2 (each unit of mass of x_i moved to the set costs z_i^2).
+    Moving mass w_i of atom x_i into {X >= level} costs w_i z_i^2 (z_i = distance to the set); the
+    budget N eps^2 is spent on the cheapest atoms first (fractional knapsack).
+    """
+    n = len(values)
+    outside = values < level
+    costs = np.sort(distances_to_upper_set(a, b, x[outside], level) ** 2)
+    cum = np.cumsum(costs)
+    k = int(np.searchsorted(cum, budget, side="right"))
+    gain = float(k) + (0.0 if k == len(costs) else (budget - (cum[k - 1] if k else 0.0)) / costs[k])
+    return min((n - len(costs) + gain) / n, 1.0)
+
+
+def wasserstein_choquet_es(
+    a: np.ndarray, b: np.ndarray, x: np.ndarray, alpha: float, eps: float, n_nodes: int = 6
+) -> float:
+    """Choquet ES with the sup-probability capacity w of the 2-Wasserstein ball (Appendix C.4).
+
+    ES_alpha^w = I_{(w/alpha) ^ 1}(X) = min X + int_{min X}^inf min(w(X >= l)/alpha, 1) dl. The capacity
+    varies continuously in l and is positive beyond max X (mass can be transported past the sample), so
+    the integral is evaluated by Gauss-Legendre quadrature on every sample interval and on a geometric
+    grid above max X, with the tail beyond the grid ~ c/l^2 added in closed form.
     """
     values = loss_at(a, b, x)
-    n = len(values)
-    levels = _descending_levels(values)
-    cap = np.empty(n)
-    for idx, level in enumerate(levels):
-        z = distances_to_upper_set(a, b, x, level)
-        inside = int(np.sum(values >= level))
-        costs = np.sort(z[values < level] ** 2)
-        budget, gain = n * eps**2, 0.0
-        for c in costs:
-            if c <= 0:
-                gain += 1.0
-            elif budget >= c:
-                gain += 1.0
-                budget -= c
-            else:
-                gain += budget / c
-                break
-        cap[idx] = min((inside + gain) / n, 1.0)
-    return _choquet_from_capacity(values, cap, alpha)
+    budget = len(values) * eps**2
+    nodes, weights = np.polynomial.legendre.leggauss(n_nodes)
+
+    def f(level: float) -> float:
+        return min(_wasserstein_capacity(a, b, x, values, level, budget) / alpha, 1.0)
+
+    def integrate(lo: float, hi: float) -> float:
+        pts = 0.5 * (hi - lo) * nodes + 0.5 * (hi + lo)
+        return 0.5 * (hi - lo) * float(np.dot(weights, [f(p) for p in pts]))
+
+    v = np.sort(values)
+    total = sum(integrate(lo, hi) for lo, hi in zip(v[:-1], v[1:]) if hi > lo)
+    if eps > 0:
+        scale = max(v[-1] - v[0], 1.0)
+        edges = v[-1] + np.r_[0.0, scale * np.geomspace(1e-3, 1e8, 45)]
+        total += sum(integrate(lo, hi) for lo, hi in zip(edges[:-1], edges[1:]))
+        total += f(edges[-1]) * (edges[-1] - v[-1])
+    return float(v[0] + total)
 
 
 def moment_choquet_es(values: np.ndarray, alpha: float) -> float:
