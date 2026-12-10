@@ -34,6 +34,21 @@ def run(seed: int) -> tuple[pd.DataFrame, pd.DataFrame]:
     return pd.DataFrame(var_rows), pd.DataFrame(es_rows)
 
 
+def sensitivity() -> pd.DataFrame:
+    """Dispersion of the Figure 2 quantities over independent random loss functions and samples
+    (the paper does not specify the coefficient distribution or seed); rows indexed by N and eps."""
+    parts = [run_var(seed) for seed in config.EXP5_SENSITIVITY_SEEDS]
+    all_runs = pd.concat(parts)
+    grouped = all_runs.groupby(["N", "eps"])[["empirical", "kl", "wasserstein", "moment"]]
+    out = grouped.mean().add_suffix("_mean").join(grouped.std().add_suffix("_std")).reset_index()
+    return out
+
+
+def run_var(seed: int) -> pd.DataFrame:
+    """Figure 2 table (worst-case VaR) for one random draw of the loss function and samples."""
+    return run(seed)[0]
+
+
 def plot(table: pd.DataFrame, ylabel: str, title: str, name: str) -> None:
     fig, axes = plt.subplots(1, len(config.EXP5_SAMPLE_SIZES), figsize=(14, 3.4), sharey=True)
     for ax, (n, g) in zip(axes, table.groupby("N")):
@@ -51,6 +66,7 @@ def main() -> None:
     var_table, es_table = run(config.EXP5_SEED)
     save_table(var_table, "fig2_exp5")
     save_table(es_table, "figC8_exp5")
+    save_table(sensitivity(), "fig2_exp5_sensitivity")
     plot(var_table, "worst-case VaR", "Figure 2: worst-case VaR (alpha=0.1, p=2)", "fig2_exp5")
     plot(es_table, "Choquet ES", "Figure C.8: Choquet ES (alpha=0.1, p=2)", "figC8_exp5")
     print(var_table.round(3).to_string(index=False))

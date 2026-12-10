@@ -36,7 +36,7 @@ EXP5_SAMPLE_SIZES = [50, 100, 500, 1000]  # N, Sec. 7.3
 EXP5_EPS_GRID = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]  # radii of Figure 2, Sec. 7.3
 EXP5_EPS_GRID_ES = [0.0, 0.1]  # radii listed for Figure C.8, Appendix C.4
 EXP5_SEED = 0  # seed of coefficients and samples; not specified in the paper
-EXP5_N_COEFF_DRAWS = 1  # random loss functions drawn per run; not specified in the paper
+EXP5_SENSITIVITY_SEEDS = list(range(1, 21))  # seeds of independent loss-function/sample draws for the sensitivity table; not specified in the paper
 
 # ------------------------------------- exp 6: discrete states (Tables C.2-C.3)
 EXP6_CONFIGS = [(0.1, 0.1), (0.3, 0.1), (0.1, 0.1, 0.05, 0.05, 0.05)]  # Table C.2
